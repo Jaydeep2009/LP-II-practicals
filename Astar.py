@@ -1,67 +1,56 @@
 import heapq
 
-def simple_a_star(graph, heuristic, start, goal):
-    
-    queue = [(heuristic[start], start, [start])]
-    
-    visited = set()
+def a_star(graph, start, goal, heuristic):
+    open_list = []
+    heapq.heappush(open_list, (0, start))
 
-    while queue:
-       
-        f, current, path = heapq.heappop(queue)
+    g_cost = {node: float('inf') for node in graph}
+    g_cost[start] = 0
+
+    parent = {start: None}
+
+    while open_list:
+        _, current = heapq.heappop(open_list)
 
         if current == goal:
-            return path
+            path = []
+            while current:
+                path.append(current)
+                current = parent[current]
+            return path[::-1]
 
-        if current not in visited:
-            visited.add(current)
+        for neighbor, cost in graph[current]:
+            new_cost = g_cost[current] + cost
 
-            
-            for neighbor, cost in graph[current]:
-               
-                g_score = 0
-                for i in range(len(path) - 1):
-                    for nxt, w in graph[path[i]]:
-                        if nxt == path[i + 1]:
-                            g_score += w
-
-                g_score += cost
-
-               
-                f_score = g_score + heuristic[neighbor]
-
-               
-                heapq.heappush(queue, (f_score, neighbor, path + [neighbor]))
+            if new_cost < g_cost[neighbor]:
+                g_cost[neighbor] = new_cost
+                f_cost = new_cost + heuristic[neighbor]
+                heapq.heappush(open_list, (f_cost, neighbor))
+                parent[neighbor] = current
 
     return None
 
 
-v = int(input("Enter number of nodes: "))
-e = int(input("Enter number of edges: "))
+# Graph (game map)
+graph = {
+    'A': [('B', 1), ('C', 3)],
+    'B': [('D', 3), ('E', 1)],
+    'C': [('F', 5)],
+    'D': [],
+    'E': [('F', 2)],
+    'F': []
+}
 
-graph = {}
+# Heuristic values
+heuristic = {
+    'A': 6,
+    'B': 4,
+    'C': 4,
+    'D': 3,
+    'E': 2,
+    'F': 0
+}
 
-for _ in range(v):
-    node = input("Enter node name: ")
-    graph[node] = []
+path = a_star(graph, 'A', 'F', heuristic)
 
-print("Enter edges (u v weight):")
-for _ in range(e):
-    u, vtx, w = input().split()
-    w = int(w)
-    graph[u].append((vtx, w))
-
-heuristic = {}
-print("Enter heuristic values:")
-for node in graph:
-    heuristic[node] = int(input(f"h({node}) = "))
-
-start = input("Enter start node: ")
-goal = input("Enter goal node: ")
-
-path = simple_a_star(graph, heuristic, start, goal)
-
-if path:
-    print("Best path:", " -> ".join(path))
-else:
-    print("No path found")
+print("Shortest Path:", path)
